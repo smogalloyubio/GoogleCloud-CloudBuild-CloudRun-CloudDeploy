@@ -48,6 +48,7 @@ The main objectives are to:
 10. Validate the recovery process by backing up and restoring application resources.
 
 ## 3. Architecture Overview
+![project architectural diagram](https://github.com/smogalloyubio/gke-gitops-disaster-recovery/blob/main/picture/velero-minio.jpg)
 
 The project is organised around three main areas:
 
