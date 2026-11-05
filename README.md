@@ -1,11 +1,7 @@
+# Cloud-Native Web Application on Google Kubernetes Engine (GKE)
+## Infrastructure as Code | CI/CD | GitOps | Disaster Recovery
 
-
-
-
-# Tools and Technologies Used
-# Cloud-Native Web Application on GKE — GitOps CI/CD & Disaster Recovery Platform
 <p align="center">
-
 <img src="https://skillicons.dev/icons?i=gcp" width="60"/>
 <img src="https://skillicons.dev/icons?i=kubernetes" width="60"/>
 <img src="https://skillicons.dev/icons?i=docker" width="60"/>
@@ -15,491 +11,640 @@
 <img src="https://skillicons.dev/icons?i=typescript" width="60"/>
 <img src="https://skillicons.dev/icons?i=nodejs" width="60"/>
 <img src="https://skillicons.dev/icons?i=react" width="60"/>
-
 </p>
 
-# Executive Summary
-Modern organizations require reliable, automated, and scalable platforms to deliver applications quickly while maintaining security, availability, and operational stability.
-This project demonstrates the design and implementation of a production-style cloud-native application delivery platform on **Google Kubernetes Engine (GKE)** using **Infrastructure as Code (Terraform), Containerization (Docker), Continuous Integration (GitHub Actions), GitOps Deployment (Argo CD), and Disaster Recovery (Velero).**
-The platform automates the complete application lifecycle:
-- Infrastructure provisioning
-- Container image creation
-- Continuous integration
-- Kubernetes deployment
-- GitOps-based application synchronization
-- Backup and disaster recovery validation
+---
 
-The project simulates real-world operational challenges such as:
+## 1. Project Overview
 
-- Infrastructure failures
-- Application deployment errors
-- Configuration drift
-- Accidental resource deletion
-- Disaster recovery scenarios
+This project demonstrates the deployment and operation of a cloud-native Netflix-style web application on **Google Kubernetes Engine (GKE)**.
 
-The objective is to demonstrate how modern DevOps practices can improve deployment reliability, reduce operational risk, and enable faster recovery from failures.
+It brings together several core DevOps and cloud-native practices to demonstrate how application infrastructure can be provisioned, containerized, delivered, deployed, and recovered using automation and declarative configuration.
+
+The platform uses:
+
+- **Terraform** to provision Google Cloud infrastructure.
+- **Google Kubernetes Engine (GKE)** to orchestrate application containers.
+- **Docker** to package the React application into a container image.
+- **GitHub Actions** to automate application builds and container image publishing.
+- **Google Artifact Registry** to store container images.
+- **Argo CD** to implement GitOps-based Kubernetes deployment.
+- **Velero** to back up and restore Kubernetes resources.
+- **Google Cloud Storage (GCS)** as the documented cloud backup destination.
+
+## 2. Project Objectives
+
+The main objectives are to:
+
+1. Provision cloud infrastructure using Terraform.
+2. Create a custom Google Cloud VPC and subnet.
+3. Deploy a managed Kubernetes cluster using GKE.
+4. Containerize a React application using Docker.
+5. Automate image building and publishing with GitHub Actions.
+6. Store application images in Google Artifact Registry.
+7. Deploy Kubernetes workloads using declarative manifests.
+8. Configure Argo CD to manage application deployment through GitOps.
+9. Implement Kubernetes backup and recovery using Velero.
+10. Validate the recovery process by backing up and restoring application resources.
+
+## 3. Architecture Overview
+
+The project is organised around three main areas:
+
+| Layer | Technologies | Responsibility |
+|---|---|---|
+| Infrastructure | Terraform, Google Cloud VPC, GKE | Provision cloud resources and Kubernetes infrastructure |
+| Application delivery | React, TypeScript, Docker, GitHub Actions, Artifact Registry | Build and publish the application image |
+| Deployment and recovery | Kubernetes, Argo CD, Velero, GCS | Deploy workloads, manage desired state, and support recovery |
+
+### Architecture Diagram
+
+![Achitecturela Diagram]()
+
+The intended application delivery workflow is:
+
+1. Application source code is maintained in GitHub.
+2. GitHub Actions checks out the source code and builds the Docker image.
+3. The container image is published to a container registry.
+4. Kubernetes manifests define the desired application deployment.
+5. Argo CD monitors the configured Git repository and synchronizes the manifests with GKE.
+6. Velero creates Kubernetes backups and stores them in the configured backup storage.
+7. A restore operation can recreate backed-up Kubernetes resources when recovery is required.
 
 ---
 
-# Business Problem
+# 4. Application Development and Containerization
 
-Modern application teams are expected to release software faster while maintaining high availability and reliability.
+## Application Overview
 
-However, traditional deployment approaches introduce several operational challenges:
+The application is a Netflix-style movie browsing interface built with React and TypeScript.
 
-## Infrastructure Inconsistency
+The frontend includes:
 
-Manually created environments often become different over time because engineers apply changes differently across development, staging, and production environments.
+- Navigation interface.
+- Featured movie banner.
+- Movie categories and content rows.
+- Movie cards.
+- Movie details modal.
+- Movie data loading through a Gemini integration.
+- Mock movie data as a fallback when no Gemini API key is configured.
 
-This creates:
+The application uses Vite as its frontend build tool.
 
-- Configuration drift
-- Difficult troubleshooting
-- Unpredictable deployments
+### Technology Stack
 
-## Manual Deployment Risk
+| Technology | Purpose |
+|---|---|
+| React | Frontend user interface |
+| TypeScript | Application development |
+| Vite | Development server and production build |
+| Google Gemini API | Optional generated movie data |
+| Docker | Container packaging |
+| NGINX | Serving the production frontend |
 
-Manual Kubernetes deployments can lead to:
+## Run the Application Locally
 
-- Incorrect configurations
-- Human errors
-- Slow release cycles
-- Difficult rollback procedures
+### Prerequisites
 
-## Limited Disaster Recovery Capability
+Install the following:
 
-Without automated backups and recovery processes, organizations face:
+- Git
+- Node.js and npm
+- Docker and Docker Compose
+- A Google Gemini API key (optional)
 
-- Long recovery times
-- Data loss
-- Extended application downtime
+### Clone the Repository
 
-## Lack of Deployment Standardization
+```bash
+git clone https://github.com/smogalloyubio/gke-gitops-disaster-recovery.git
 
-Organizations need repeatable processes that allow developers to deliver applications consistently across environments.
+cd gke-gitops-disaster-recovery
+```
+
+### Install Dependencies
+
+```bash
+npm install
+```
+
+### Configure the Environment
+
+The repository provides an example environment file.
+
+Create your local environment file:
+
+```bash
+cp .env.local.example .env.local
+```
+
+Add your Gemini API key:
+
+```env
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+The application can also use mock movie data when the API key is not configured.
+
+### Start the Development Server
+
+```bash
+npm run dev
+```
+
+Open:
+
+```text
+http://localhost:3000
+```
+
+### Build the Application
+
+```bash
+npm run build
+```
+
+Vite generates the production build in the `dist` directory.
+
+## Run with Docker Compose
+
+The repository includes a Dockerfile and Docker Compose configuration.
+
+Build and start the application:
+
+```bash
+docker compose up --build -d
+```
+
+Check the running container:
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs -f
+```
+
+Access the application:
+
+```text
+http://localhost:8080
+```
+
+Stop the application:
+
+```bash
+docker compose down
+```
+
+The Dockerfile uses a multi-stage build:
+
+1. A Node.js build stage installs dependencies and builds the React application.
+2. An NGINX runtime stage serves the generated static files.
 
 ---
 
-# Business Need
-
-To overcome these challenges, organizations require a modern cloud-native delivery platform that provides:
-
-- Automated infrastructure provisioning
-- Version-controlled infrastructure changes
-- Automated application delivery
-- Continuous deployment processes
-- Disaster recovery capabilities
-- Improved operational visibility
-
-This project addresses these requirements by implementing a complete GitOps-based Kubernetes platform.
-
----
-
-# Project Objectives
-
-The main objectives of this project are:
-
-- Build a cloud-native application platform on Google Kubernetes Engine
-- Implement Infrastructure as Code using Terraform
-- Containerize applications using Docker
-- Automate image building and delivery using GitHub Actions
-- Implement GitOps deployment using Argo CD
-- Create Kubernetes backup and recovery processes using Velero
-- Validate disaster recovery through failure simulation
-- Reduce deployment complexity and operational risk
-
----
-
-# Solution Overview
-
-The solution combines multiple DevOps practices into a single automated workflow.
-
-The platform consists of three major stages:
-
----
-
-# Stage 1 — Infrastructure Provisioning & Application Containerization
+# 5. Infrastructure Provisioning with Terraform
 
 ## Objective
 
-Create a complete cloud foundation and prepare the application for deployment on Kubernetes.
+The infrastructure layer provides the cloud foundation required to run the application on GKE.
 
-## Why This Stage Is Required
+Terraform is used to define and provision the Google Cloud resources through Infrastructure as Code.
 
-Before applications can run in Kubernetes, the required infrastructure must exist.
+This approach makes infrastructure configuration repeatable and version-controlled.
 
-Manual infrastructure creation creates several problems:
+### Infrastructure Components
 
-- Environment inconsistency
-- Difficult reproduction
-- Lack of version control
-- Increased deployment time
-
-Infrastructure as Code solves this problem by allowing infrastructure to be created automatically using repeatable configuration files.
-
----
-
-# Stage 1 Architecture Components
-
-The infrastructure layer contains:
-
-| Component | Purpose |
+| Resource | Purpose |
 |---|---|
-| Terraform | Infrastructure provisioning |
-| Google Kubernetes Engine (GKE) | Container orchestration platform |
-| Google Cloud VPC | Network foundation |
-| Google Artifact Registry | Container image storage |
-| IAM Service Accounts | Secure resource access |
-| Docker | Application containerization |
+| Google Cloud VPC | Provides the network foundation |
+| Subnet | Defines the IP address range for the cluster |
+| GKE Cluster | Provides managed Kubernetes orchestration |
+| GKE Node Pool | Provides compute capacity for application workloads |
+| IAM and Google Cloud authentication | Supports access to Google Cloud resources |
 
----
+### Terraform Project Structure
 
-# Architecture Overview
-![Achitecturela Diagram]()
+```text
+terraform/
+├── main.tf
+├── provider.tf
+├── variable.tf
+├── terraform.tfvars
+├── output.tf
+└── modules/
+    ├── compute/
+    │   ├── main.tf
+    │   ├── output.tf
+    │   └── variable.tf
+    └── network/
+        ├── main.tf
+        ├── output.tf
+        └── varaible.tf
+```
 
-### Step 2: Provision GKE with Terraform
-## Why Terraform?
+The Terraform configuration separates network and compute resources into reusable modules.
 
-Terraform was selected because it provides Infrastructure as Code capabilities.
-Instead of manually creating cloud resources, the entire infrastructure is defined using configuration files.
-Benefits:
-- Repeatable deployments
-- Version-controlled infrastructure
-- Reduced human error
-- Easier disaster recovery
-- Consistent environments
+### Terraform Deployment
+
 ![Terraform Deployment](https://github.com/smogalloyubio/GoogleCloud-Disaster-Recovery-project-/blob/main/picture/Screenshot%202026-01-24%20at%2011.47.27.png)
 
-## What Terraform Provisions
-Once applied, Terraform automatically creates the following cloud resources:
-- Google Kubernetes Engine (GKE) cluster
-- Networking components (VPC, subnets, routing)
-- IAM roles and service accounts required for cluster operation
-  
- ![Terraform  apply command](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2012.18.12.png):**
----
-1. Navigate to the Terraform directory:
-   ```
-   
-    cd terraform directory
-    terraform init
-    terraform plan
-    terraform  apply 
-    sudo apt-get update && sudo apt-get install -y gnupg software-properties-common
-    wget -O- https://apt.releases.hashicorp.com/gpg | \
-    gpg --dearmor | \
-    sudo tee /usr/share/keyrings/hashicorp-archive-keyring.gpg > /dev/null
-    echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] \
-    https://apt.releases.hashicorp.com $(lsb_release -cs) main" | \
-    sudo tee /etc/apt/sources.list.d/hashicorp.list
-    sudo apt-get update && sudo apt-get install terraform
-  ```
+### Configure Google Cloud Authentication
+
+Authenticate with Google Cloud:
+
+```bash
+gcloud auth login
+gcloud auth application-default login
 ```
+
+Set the active Google Cloud project:
+
+```bash
+gcloud config set project YOUR_PROJECT_ID
+```
+
+Ensure that the project ID in `terraform/terraform.tfvars` matches your Google Cloud project.
+
+### Install Terraform
+
+On Ubuntu:
+
+```bash
+sudo apt-get update
+
+sudo apt-get install -y \
+  gnupg \
+  software-properties-common
+
+wget -O- https://apt.releases.hashicorp.com/gpg | \
+  gpg --dearmor | \
+  sudo tee /usr/share/keyrings/hashicorp-archive-keyring.gpg > /dev/null
+
+echo "deb [signed-by=/usr/share/keyrings/hashicorp-archive-keyring.gpg] \
+https://apt.releases.hashicorp.com $(lsb_release -cs) main" | \
+sudo tee /etc/apt/sources.list.d/hashicorp.list
+
+sudo apt-get update
+
+sudo apt-get install terraform
+```
+
+### Initialise Terraform
+
+Navigate to the Terraform directory:
+
+```bash
+cd terraform
+```
+
+Initialise the working directory:
+
+```bash
+terraform init
+```
+
+Validate the configuration:
+
+```bash
+terraform validate
+```
+
+Review the execution plan:
+
+```bash
+terraform plan
+```
+
+Provision the infrastructure:
+
+```bash
+terraform apply
+```
+
+Review the proposed changes and confirm the deployment when prompted.
+
+### Terraform Provisioning Evidence
+
+![Terraform  apply command](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2012.18.12.png):**
+
 ![Terraform  modoles](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2012.25.09.png)
---- 
-
-
 
 ---
 
-# Stage 2 — CI/CD Automation & GitOps Deployment:
+# 6. CI/CD Automation with GitHub Actions
 
-# Objective
-The objective of Stage 2 is to automate the application delivery process by implementing:
+## Objective
 
-- Continuous Integration using GitHub Actions
-- Container image build automation
-- Image publishing to Artifact Registry
-- Kubernetes deployment automation
-- GitOps-based application synchronization using Argo CD
----
+The CI/CD stage automates the application build and container image publishing process.
 
-# Why This Stage Is Required
-Traditional deployment methods require engineers to manually:
+Instead of manually building and pushing Docker images, GitHub Actions executes the configured workflow when changes are pushed to the repository.
 
-- Build application images
-- Upload container images
-- Modify Kubernetes YAML files
-- Apply Kubernetes resources
-- Verify deployments
+### Pipeline Responsibilities
 
-This approach introduces operational risks:
+The configured workflows include:
 
-- Human configuration mistakes
-- Slow deployment cycles
-- Environment differences
-- Difficult rollback processes
+- Checking out application source code.
+- Building the React application.
+- Building a Docker image.
+- Tagging the image.
+- Authenticating with the relevant container registry.
+- Publishing the image.
 
-A CI/CD and GitOps approach provides:
+### GitHub Actions Workflow
 
-- Automated application delivery
-- Version-controlled deployments
-- Deployment traceability
-- Faster release cycles
-- Improved reliability
+The repository contains two workflow files:
 
----
-#Gitaction workflow  follow this process:
-- Checks out the latest application source code from GitHub
-- Builds a Docker image for the web application
-- Tags the image with a version for traceability
-- Authenticates securely with Google Cloud
-- Pushes the image to Google Artifact Registry
+```text
+.github/
+└── workflows/
+    ├── google-cloud-deployment.yml
+    └── google-cloud-pipeline.yml
+```
+
+The Docker Hub workflow builds and publishes the application image to Docker Hub.
+
+The Google Cloud workflow is intended to build and publish the application image to Google Artifact Registry.
+
+### CI/CD Pipeline
 
 **![Gitaction pipeline](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2011.12.05.png)**
 
+## Google Artifact Registry
 
-## google cloud artifact registry 
-the docker image  store in artifact registry 
+Google Artifact Registry is used as the container image repository for the GKE deployment.
+
+It provides a central location for storing and retrieving application images.
+
 ![artifact registry](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2011.11.50.png)
 
-
 ![Artifact  registry image](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2013.42.09.png)
+
 ---
 
-
-## Step 4: Kubernetes Cluster Configuration and Manifests
-After provisioning the Kubernetes cluster using Terraform, the next step was to configure the application workloads using Kubernetes manifests.
-
-![Google kubernstes cluster](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2012.33.10.png)
----
-
-# Step 5 — Install and Configure Argo CD GitOps Controller
+# 7. Kubernetes Deployment on GKE
 
 ## Objective
 
-After deploying the Kubernetes cluster and preparing the application manifests, the next step is to implement a GitOps-based deployment workflow using Argo CD.
-Argo CD is responsible for continuously monitoring the Kubernetes manifests stored in GitHub and ensuring that the actual state of the GKE cluster always matches the desired state defined in the repository.
-This removes the need for manual Kubernetes deployments and provides an automated, reliable, and auditable application delivery process.
+After provisioning the GKE cluster and publishing the application image, the next stage is to deploy the application using Kubernetes manifests.
+
+The repository contains Kubernetes Deployment and Service definitions.
+
+### Kubernetes Resources
+
+| Resource | Responsibility |
+|---|---|
+| Deployment | Manages application replicas |
+| Service | Exposes the application through a stable endpoint |
+| Namespace | Provides logical workload separation |
+
+### Kubernetes Manifest Structure
+
+```text
+manifest/
+├── deployment.yml
+└── service.yml
+```
+
+The deployment manifest defines the application image, replica count, labels, and container port.
+
+The Service manifest exposes the application through a Google Cloud load balancer.
+
+### GKE Cluster
+
+![Google kubernstes cluster](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2012.33.10.png)
+
+### Verify Cluster Access
+
+After configuring your Kubernetes credentials:
+
+```bash
+kubectl get nodes
+```
+
+Check the available namespaces:
+
+```bash
+kubectl get namespaces
+```
+
+Inspect the application resources:
+
+```bash
+kubectl get deployments --all-namespaces
+kubectl get services --all-namespaces
+```
 
 ---
 
-## Why Argo CD Was Selected
-Although this works, it introduces operational challenges:
-* Manual deployment processes
-* Configuration drift between environments
-* Limited deployment visibility
-* Increased risk of human error
-* Difficult rollback procedures
+# 8. GitOps Deployment with Argo CD
 
-Argo CD solves these challenges by implementing GitOps principles.
-With GitOps:
-* Git becomes the single source of truth
-* Every deployment change is version controlled
-* Argo CD automatically detects configuration changes
-* The Kubernetes cluster continuously reconciles with Git
+## Objective
 
----
+Argo CD is used to implement GitOps-based application deployment.
 
-# Install Argo CD on GKE
+Git acts as the source of truth for the Kubernetes manifests, while Argo CD monitors the configured repository and reconciles the cluster with the desired application configuration.
 
-## Create Argo CD Namespace
+This approach improves deployment consistency, visibility, and traceability.
 
-Argo CD is deployed into its own dedicated namespace to isolate GitOps management components from application workloads.
+### Why GitOps?
+
+Traditional Kubernetes deployment often requires engineers to manually apply configuration changes.
+
+GitOps introduces a declarative deployment model where:
+
+- Kubernetes configuration is stored in Git.
+- Changes are reviewed and version-controlled.
+- Argo CD monitors the configured repository.
+- Argo CD synchronizes the desired configuration with the cluster.
+- Self-healing and pruning can be enabled to manage configuration drift and removed resources.
+
+## Install Argo CD
+
+Create a dedicated namespace:
 
 ```bash
 kubectl create namespace argocd
 ```
 
----
-
-## Deploy Argo CD Components
-Install Argo CD using the official Kubernetes manifests:
+Install Argo CD:
 
 ```bash
 kubectl apply \
--n argocd \
--f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+  -n argocd \
+  -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 ```
-This deploys the required Argo CD components:
-* Argo CD API Server
-* Application Controller
-* Repository Server
-* Application Set Controller
-* Redis component
----
 
-## Verify Argo CD Installation
-Check that all Argo CD pods are running:
+Verify the installation:
 
 ```bash
 kubectl get pods -n argocd
 ```
----
+
+### Argo CD Architecture
+
 ![Argocd Diagram](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2012.35.26.png)
-# Expose Argo CD Web Interface
 
-By default, the Argo CD server is only accessible internally inside the Kubernetes cluster.
+## Expose the Argo CD Interface
 
-For external access, the service type is changed to LoadBalancer.
+For this demonstration, the Argo CD server Service is changed to a LoadBalancer:
 
 ```bash
 kubectl patch svc argocd-server \
--n argocd \
--p '{"spec":{"type":"LoadBalancer"}}'
+  -n argocd \
+  -p '{"spec":{"type":"LoadBalancer"}}'
 ```
 
-Verify the service:
+Check the Service:
 
 ```bash
 kubectl get svc -n argocd
 ```
----
 
-# Retrieve Argo CD Administrator Password
-
-Argo CD automatically creates an initial administrator password stored inside a Kubernetes secret.
-
-Retrieve the password:
+## Retrieve the Initial Administrator Password
 
 ```bash
 kubectl get secret argocd-initial-admin-secret \
--n argocd \
--o jsonpath="{.data.password}" | base64 -d
+  -n argocd \
+  -o jsonpath="{.data.password}" | base64 -d
 ```
----
 
-# Authenticate with Argo CD CLI
-
-Login to the Argo CD server:
-
-```
-argocd login <ARGOCD_SERVER_IP> \
---username admin \
---password <PASSWORD> \
---insecure
-```
----
-
-# Connect Argo CD to GitHub Repository
-
-The Kubernetes manifests repository is registered as the deployment source.
+## Authenticate with Argo CD CLI
 
 ```bash
-argocd repo add \
-https://github.com/smogalloyubio/GoogleCloud-Disaster-Recovery-project.git
-```
-Argo CD can now monitor the repository and detect Kubernetes configuration changes.
----
-
-# Create Argo CD Application
-The application is created by linking:
-* GitHub repository
-* Kubernetes manifest directory
-* Target GKE cluster
-* Application namespace
-
-```
-argocd app create webapp \
---repo https://github.com/smogalloyubio/GoogleCloud-Disaster-Recovery-project.git \
---path apps \
---dest-server https://kubernetes.default.svc \
---dest-namespace dev
+argocd login <ARGOCD_SERVER_IP> \
+  --username admin \
+  --password <PASSWORD> \
+  --insecure
 ```
 
----
-Enable automatic deployment whenever changes are committed to Git.
+Use the repository URL and the correct manifest directory when registering the application in Argo CD.
 
+The repository contains application manifests under:
+
+```text
+argocd/
+├── deployment.yml
+└── service.yml
 ```
 
+## Configure Automated Synchronization
+
+After creating the Argo CD application, automated synchronization can be enabled:
+
+```bash
 argocd app set webapp \
---sync-policy automated
+  --sync-policy automated
 ```
 
 Enable self-healing:
 
 ```bash
 argocd app set webapp \
---self-heal
+  --self-heal
 ```
 
-Enable automatic pruning of removed Kubernetes resources:
+Enable automatic pruning:
 
 ```bash
 argocd app set webapp \
---auto-prune
+  --auto-prune
 ```
 
----
+## Verify GitOps Deployment
 
-# Deployment Verification
+Check application status:
 
-Check application synchronization status:
-
-```
+```bash
 argocd app get webapp
 ```
 
-Verify Kubernetes resources:
+Check Kubernetes resources:
 
 ```bash
 kubectl get all -n dev
 ```
 
----
+### Argo CD Deployment
+
 ![argocd cd](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-23%20at%2023.38.26.png)
 
----
+## Application Deployment Workflow
 
-### Step 6: Deploy Application via GitOps
-- Push Kubernetes manifest changes to GitHub
-- Argo CD automatically deploys to GKE
-  
-```
-kubectl get pods -n namespace
-kuebctl get all --all-namespace
+The GitOps deployment process follows this sequence:
+
+1. Application and Kubernetes configuration are maintained in GitHub.
+2. The container image is published to the configured registry.
+3. Argo CD monitors the configured manifest directory.
+4. Argo CD synchronizes the application configuration with GKE.
+5. Kubernetes creates and manages the application pods.
+6. Deployment status can be monitored through Argo CD and `kubectl`.
+
+```bash
 kubectl get pods -n dev
-#check  deployment of the  namespace
-kubectl get pods -n  dev 
-argocd app create webapp \
---repo  https://github.com/smogalloyubio/GoogleCloud-Disaster-Recovery-project.git
---path apps \
---dest-server https://kubernetes.default.svc \
---dest-namespace dev
-argocd app sync apps 
-
+kubectl get services -n dev
+kubectl get deployments -n dev
 ```
- **![ argocd  deployment](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-23%20at%2023.45.03.png):**
+
+**![ argocd  deployment](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-23%20at%2023.45.03.png):**
 
 ---
 
-### Step 7: Install and Configure Velero
+# 9. Kubernetes Deployment Strategies: Canary Deployment
+
+The repository also includes Kubernetes manifests for a canary deployment configuration.
+
+Canary deployment is a release strategy that introduces a new application version alongside the existing version.
+
+Instead of replacing all application replicas at once, a smaller set of replicas can be used to test the new version before increasing its exposure.
+
+The repository contains:
+
+```text
+canary-deployment/
+├── deploymentv1.yml
+├── deploymentv2.yml
+└── service.yml
+```
+
+The manifests define stable and canary deployment versions and a Service for application traffic.
+
+This configuration provides an opportunity to explore progressive application delivery and version management in Kubernetes.
+
 ---
 
-# Step 7 — Install and Configure Velero Backup Solution
+# 10. Disaster Recovery with Velero
 
 ## Objective
-The objective of this stage is to implement a Disaster Recovery (DR) solution for the Kubernetes application running on Google Kubernetes Engine (GKE).
-Velero is deployed as the Kubernetes backup and recovery platform. It protects application workloads, Kubernetes resources, and cluster configurations by creating backups and storing them securely in Google Cloud Storage (GCS).
-This enables the platform to recover from scenarios such as:
-* Accidental namespace deletion
-* Application configuration errors
-* Kubernetes resource corruption
-* Cluster failures
-* Data loss incidents
+
+A Kubernetes platform needs more than application deployment automation. It also needs a recovery strategy for accidental deletion, configuration loss, and cluster-related incidents.
+
+This project uses **Velero** to demonstrate Kubernetes backup and restore operations.
+
+Velero provides a way to back up Kubernetes resources and restore them when required.
+
+For this project, Google Cloud Storage (GCS) is documented as the cloud backup storage destination.
+
+### Disaster Recovery Capabilities
+
+The recovery workflow is designed to support:
+
+- Kubernetes resource backup.
+- Namespace-level backup.
+- Application resource restoration.
+- Backup storage outside the cluster.
+- Recovery validation.
+
+### Disaster Recovery Architecture
+
+The workflow connects the Kubernetes cluster, Velero, and the configured backup storage.
 
 ---
 
-# Why Velero Was Selected
-Kubernetes is designed to maintain application availability, but it does not provide built-in disaster recovery capabilities.
-If Kubernetes resources are accidentally deleted, the cluster fails, or application configuration is lost, the workloads cannot automatically be recovered without backups.
-Velero solves this problem by providing:
-* Kubernetes resource backup
-* Namespace-level backup
-* Cluster resource protection
-* Restore capability
-* Scheduled backup support
-* Cloud storage integration
-For this project, Velero uses **Google Cloud Storage (GCS)** as the backup storage backend.
-
----
-
-# Disaster Recovery Architecture
-
-The backup workflow follows this architecture:
----
-
-# Install Velero CLI
+# 11. Install the Velero CLI
 
 Download the Velero client:
 
@@ -507,141 +652,313 @@ Download the Velero client:
 wget https://github.com/vmware-tanzu/velero/releases/download/v1.15.0/velero-v1.15.0-linux-amd64.tar.gz
 ```
 
-Extract the package:
+Extract the archive:
 
 ```bash
 tar -xvf velero-v1.15.0-linux-amd64.tar.gz
 ```
 
-Move Velero binary into the system path:
+Move the binary into the system path:
 
 ```bash
 sudo mv velero-v1.15.0-linux-amd64/velero /usr/local/bin/
 ```
 
-Verify installation:
+Verify the client:
 
 ```bash
 velero version --client-only
 ```
----
-# Configure Velero With Google Cloud Storage
-Velero requires access to a GCS bucket where backup data will be stored.
-The installation connects:
-* Kubernetes cluster
-* Velero controller
-* Google Cloud Storage bucket
-* Google Cloud authentication credentials
-Install Velero:
+
+## Configure Velero with Google Cloud Storage
+
+Velero requires a configured backup storage location and appropriate Google Cloud credentials.
+
+The installation command documented for this project is:
 
 ```bash
 velero install \
---provider gcp \
---plugins velero/velero-plugin-for-gcp:v1.8.0 \
---bucket <GCS_BUCKET_NAME> \
---secret-file ./credentials-velero
+  --provider gcp \
+  --plugins velero/velero-plugin-for-gcp:v1.8.0 \
+  --bucket <GCS_BUCKET_NAME> \
+  --secret-file ./credentials-velero
 ```
----
-# Verify Velero Deployment
-Check Velero components:
+
+Replace the bucket placeholder with your actual GCS bucket name.
+
+The credentials file must contain the appropriate service account credentials and should never be committed to a public repository.
+
+## Verify Velero Installation
+
+Check Velero pods:
+
 ```bash
 kubectl get pods -n velero
 ```
+
 ![Velero backup](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2013.20.24.png)
-Verify Velero configuration:
+
+Check the backup storage location:
+
 ```bash
 velero backup-location get
 ```
-This confirms that Velero is successfully connected to Google Cloud Storage.
----
+
+The backup storage location should report an available status before proceeding with backup operations.
 
 ![Velero Installation and Backup Configuration](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.22.31.png)
 
 ---
-# Step 8 — Create Kubernetes Application Backup
-## Objective
-Create a backup of the application environment to validate the disaster recovery process.
-The backup contains Kubernetes resources required to restore the application, including:
-* Deployments
-* Services
-* ConfigMaps
-* Secrets
-* Persistent volume information
-* Namespace configuration
----
-# Create Application Namespace Backup
 
-Create a Velero backup:
+# 12. Create a Kubernetes Backup
+
+## Objective
+
+The next step is to create a backup of the application namespace.
+
+For this example, the application namespace is `dev`.
+
+Create the backup:
+
 ```bash
 velero backup create webapp-backup \
---include-namespaces dev
+  --include-namespaces dev
 ```
----
-![Velero Backup Created](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.21.54.png)
 
----
-![Velero deployment](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2013.26.08.png)
+Check the backup:
 
-# Backup Validation Result
----
-**![velero backup](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.22.31.png):**
----
-### Step 8: Backup Application Namespace
-Create a namespace-scoped backup:
-```bash
-velero backup create netflix-backup --include-namespaces all-namespace
-velero  backup  dscribe netflix-backup
-velero  backup get
-
-```
-Check backup status:
 ```bash
 velero backup get
 ```
 
-![velero backup](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.21.54.png)
+Inspect the backup details:
+
+```bash
+velero backup describe webapp-backup --details
+```
+
+The backup operation captures the Kubernetes resources selected by the backup configuration.
+
+These may include:
+
+- Deployments.
+- Services.
+- ConfigMaps.
+- Secrets.
+- Namespace resources.
+- Persistent volume-related resources, subject to the configured backup method.
+
+![Velero Backup Created](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.21.54.png)
+
+![Velero deployment](https://github.com/smogalloyubio/Googlecloud-Disaster-project-01/blob/main/picture/Screenshot%202026-01-24%20at%2013.26.08.png)
+
+## Backup Validation
+
+Before simulating a failure, confirm that the backup completed successfully.
+
+```bash
+velero backup get
+velero backup describe webapp-backup --details
+```
+
+**![velero backup](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.22.31.png):**
+
 ---
-### Step 9: Disaster Simulation
 
-* Delete the application namespace or entire cluster
+# 13. Simulate a Disaster Recovery Scenario
+
+## Objective
+
+To validate the recovery process, an application failure scenario can be simulated by deleting the application namespace after confirming that the backup is complete.
+
+> Perform destructive testing only in a test environment. Do not delete production namespaces or cluster components.
+
+Check the namespaces:
+
 ```bash
-kubectl delete namespace -all-namespace  dev  canary argocd
-kubectl get namespace 
+kubectl get namespaces
 ```
-**![check  namespace](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.26.08.png):**
 
-> Add screenshot showing namespace deletion
+Delete the application namespace used for the test:
+
+```bash
+kubectl delete namespace dev
+```
+
+Confirm that it has been removed:
+
+```bash
+kubectl get namespaces
+```
+
+![check  namespace](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.26.08.png)
 
 ---
-### Step 10: Restore from Backup
-Restore the backup:
+
+# 14. Restore the Application from Backup
+
+Once the failure scenario has been simulated, use Velero to restore the application resources.
+
+Create the restore:
+
 ```bash
-velero restore create --from-backup netflix-backup
+velero restore create \
+  --from-backup webapp-backup
 ```
 
-Verify restore:
+Check the restore operation:
 
 ```bash
-kubectl get all -n <APP_NAMESPACE>
+velero restore get
 ```
+
+Inspect the restore details:
+
+```bash
+velero restore describe <RESTORE_NAME> --details
+```
+
+Verify the restored Kubernetes resources:
+
+```bash
+kubectl get all -n dev
+```
+
+Check the application pods:
+
+```bash
+kubectl get pods -n dev
+```
+
 **![retore namespace](https://github.com/smogalloyubio/02-Devops-project-NetflixClone-app/blob/main/picture/Screenshot%202026-01-24%20at%2013.36.05.png):**
 
 ---
 
-## Disaster Recovery Validation
-A disaster recovery test was performed to validate the reliability and resilience of the system.
-- A full backup of the application namespace was created using Velero
-- The application namespace (and cluster components) was intentionally deleted to simulate a failure scenario
-- The system was restored using backups stored in Google Cloud Storage (GCS)
-Post-Restore Verification
-After the restore process, the following were confirmed:
-- All pods were successfully recreated
-- Services were restored and accessible
-- The application returned to a fully functional state
-- No data or configuration loss was observed
+# 15. Disaster Recovery Validation
+
+The recovery exercise demonstrates the use of Velero to restore backed-up Kubernetes resources.
+
+The validation process consists of:
+
+1. Creating a backup of the application namespace.
+2. Confirming that the backup completed successfully.
+3. Simulating a failure by deleting the test namespace.
+4. Initiating a restore from the stored backup.
+5. Checking the restored Kubernetes resources.
+6. Verifying the application deployment and Service.
+
+The expected validation checks include:
+
+- Application Deployment resources recreated.
+- Kubernetes Services restored.
+- Application pods recreated.
+- Namespace resources restored.
+- Application availability checked after recovery.
+
+### Google Cloud Storage Backup Evidence
 
 ![storage bucket for velero backup](https://github.com/smogalloyubio/GoogleCloud-Disaster-Recovery-project-/blob/main/picture/Screenshot%202026-01-24%20at%2013.40.09.png)
 
+---
 
+# 16. Repository Structure
 
+The main repository structure is organised as follows:
 
+```text
+gke-gitops-disaster-recovery/
+│
+├── .github/
+│   └── workflows/
+│       ├── google-cloud-deployment.yml
+│       └── google-cloud-pipeline.yml
+│
+├── argocd/
+│   ├── deployment.yml
+│   └── service.yml
+│
+├── canary-deployment/
+│   ├── deploymentv1.yml
+│   ├── deploymentv2.yml
+│   └── service.yml
+│
+├── components/
+│   ├── Banner.tsx
+│   ├── Icons.tsx
+│   ├── MovieCard.tsx
+│   ├── MovieDetailsModal.tsx
+│   ├── MovieRow.tsx
+│   └── Navbar.tsx
+│
+├── docker/
+│   └── nginx.conf
+│
+├── manifest/
+│   ├── deployment.yml
+│   └── service.yml
+│
+├── picture/
+│   └── Project screenshots
+│
+├── services/
+│   ├── geminiService.ts
+│   └── mockData.ts
+│
+├── terraform/
+│   ├── main.tf
+│   ├── provider.tf
+│   ├── variable.tf
+│   ├── terraform.tfvars
+│   └── modules/
+│       ├── compute/
+│       └── network/
+│
+├── velero/
+│   └── deployment.yml
+│
+├── App.tsx
+├── Dockerfile
+├── docker-compose.yml
+├── package.json
+├── index.html
+├── index.tsx
+├── types.ts
+├── vite.config.ts
+└── README.md
+```
+
+---
+
+# 17. Security and Operational Considerations
+
+The project demonstrates important cloud-native and DevOps practices. Before using similar configurations in a production environment, the following areas should be reviewed:
+
+- **Credentials:** Store Google Cloud service account credentials and API keys in GitHub Secrets or an appropriate secret manager.
+- **Terraform state:** Store Terraform state securely in a remote backend rather than committing state files to a public repository.
+- **IAM:** Apply least-privilege permissions to service accounts used by GitHub Actions, GKE, and Velero.
+- **Container images:** Prefer immutable image tags or digests over relying only on `latest`.
+- **Kubernetes access:** Restrict access to cluster administration interfaces.
+- **Backup storage:** Configure appropriate bucket permissions, retention, and backup validation.
+- **Persistent volumes:** Configure and test volume backup and restore separately from Kubernetes resource backups.
+- **Production readiness:** Validate application health checks, resource requests and limits, network access, and recovery procedures before production use.
+
+---
+
+# 18. Key Learning Outcomes
+
+This project provides hands-on experience with:
+
+- Google Cloud infrastructure provisioning.
+- Terraform modules and Infrastructure as Code.
+- GKE cluster configuration.
+- React application containerization.
+- GitHub Actions workflow automation.
+- Google Artifact Registry.
+- Kubernetes Deployments and Services.
+- GitOps deployment with Argo CD.
+- Canary deployment concepts.
+- Kubernetes backup and restore with Velero.
+- Disaster recovery planning and validation.
+
+It demonstrates how infrastructure automation, containerization, GitOps, and backup strategies can work together to support a cloud-native application platform.
+---
